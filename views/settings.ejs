@@ -1,0 +1,315 @@
+<%- include('partials/header') %>
+
+<body>
+  <div class="dashboard-container">
+    <%- include('partials/sidebar') %>
+
+    <main class="main-content">
+      <%- include('partials/topbar') %>
+
+      <div class="content-body">
+        
+        <% if (success) { %>
+          <div class="alert alert-success">
+            <i class="fa-solid fa-circle-check"></i> <%= success %>
+          </div>
+        <% } %>
+        <% if (error) { %>
+          <div class="alert alert-danger">
+            <i class="fa-solid fa-circle-exclamation"></i> <%= error %>
+          </div>
+        <% } %>
+
+        <div class="settings-grid">
+          
+          <!-- Menu de Abas Lateral Esquerdo -->
+          <div class="settings-nav">
+            <button class="settings-nav-btn active" onclick="switchTab('business')">
+              <i class="fa-solid fa-store"></i> Perfil do Negócio
+            </button>
+            <button class="settings-nav-btn" onclick="switchTab('categories')">
+              <i class="fa-solid fa-tags"></i> Categorias de Produtos
+            </button>
+            <button class="settings-nav-btn" onclick="switchTab('team')">
+              <i class="fa-solid fa-users"></i> Equipe / Colaboradores
+            </button>
+            <button class="settings-nav-btn" onclick="switchTab('plan')">
+              <i class="fa-solid fa-credit-card"></i> Plano e Limites (SaaS)
+            </button>
+          </div>
+
+          <!-- Conteúdo Principal das Abas -->
+          <div class="settings-content-wrapper">
+            
+            <!-- ABA 1: Perfil do Negócio -->
+            <div id="tab-business" class="tab-pane active">
+              <div class="card-panel">
+                <div class="card-header-panel">
+                  <h2 class="card-title-panel"><i class="fa-solid fa-store"></i> Dados do Negócio</h2>
+                </div>
+                
+                <form action="/settings/business" method="POST">
+                  <div class="form-group">
+                    <label for="business_name">Nome Fantasia da Empresa</label>
+                    <input type="text" name="name" id="business_name" class="form-input" style="padding-left: 15px;" value="<%= settings.name %>" required>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="phone">Telefone de Contato</label>
+                      <input type="text" name="phone" id="phone" class="form-input" style="padding-left: 15px;" value="<%= settings.phone || '' %>" placeholder="Ex: (11) 99999-9999">
+                    </div>
+                    <div class="form-group">
+                      <label for="currency">Símbolo Monetário</label>
+                      <select name="currency" id="currency" class="form-input" style="padding-left: 15px;">
+                        <option value="R$" <%= settings.currency === 'R$' ? 'selected' : '' %>>Real (R$)</option>
+                        <option value="$" <%= settings.currency === '$' ? 'selected' : '' %>>Dólar ($)</option>
+                        <option value="€" <%= settings.currency === '€' ? 'selected' : '' %>>Euro (€)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="address">Endereço Físico</label>
+                    <input type="text" name="address" id="address" class="form-input" style="padding-left: 15px;" value="<%= settings.address || '' %>" placeholder="Ex: Av. Paulista, 1000 - São Paulo/SP">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 25px;">
+                    <label for="low_stock_threshold">Alerta de Estoque Baixo Padrão (Unidades)</label>
+                    <input type="number" name="low_stock_threshold" id="low_stock_threshold" class="form-input" style="padding-left: 15px;" value="<%= settings.low_stock_threshold %>" min="1" required>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">Define o valor padrão de estoque mínimo ao criar novos produtos.</span>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" <%= user.role !== 'admin' ? 'disabled' : '' %>>
+                    Salvar Alterações <i class="fa-solid fa-floppy-disk"></i>
+                  </button>
+                  <% if (user.role !== 'admin') { %>
+                    <p style="font-size: 0.8rem; color: var(--error); margin-top: 10px;">Somente administradores podem editar as configurações do negócio.</p>
+                  <% } %>
+                </form>
+              </div>
+            </div>
+
+            <!-- ABA 2: Categorias de Produtos -->
+            <div id="tab-categories" class="tab-pane" style="display: none;">
+              <div class="card-panel" style="margin-bottom: 24px;">
+                <div class="card-header-panel">
+                  <h2 class="card-title-panel"><i class="fa-solid fa-plus-circle"></i> Criar Nova Categoria</h2>
+                </div>
+                
+                <form action="/settings/categories" method="POST">
+                  <div style="display: flex; gap: 15px; align-items: flex-end;">
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                      <label for="category_name">Nome da Categoria</label>
+                      <input type="text" name="name" id="category_name" class="form-input" style="padding-left: 15px;" placeholder="Ex: Bebidas, Limpeza, Frios" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                      Adicionar <i class="fa-solid fa-plus"></i>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card-panel">
+                <div class="card-header-panel">
+                  <h2 class="card-title-panel"><i class="fa-solid fa-tags"></i> Categorias Cadastradas</h2>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table-app">
+                    <thead>
+                      <tr>
+                        <th>Nome da Categoria</th>
+                        <th style="text-align: right;">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% if (categories.length === 0) { %>
+                        <tr>
+                          <td colspan="2" style="text-align: center; color: var(--text-muted); padding: 20px;">Nenhuma categoria cadastrada.</td>
+                        </tr>
+                      <% } else { %>
+                        <% categories.forEach(category => { %>
+                          <tr>
+                            <td style="font-weight: 600;"><%= category.name %></td>
+                            <td style="text-align: right;">
+                              <form action="/settings/categories/delete/<%= category.id %>" method="POST" onsubmit="return confirm('Deseja realmente excluir esta categoria? Os produtos vinculados a ela ficarão como \'Sem Categoria\'.');" style="display: inline;">
+                                <button type="submit" class="btn-icon delete" title="Excluir Categoria">
+                                  <i class="fa-solid fa-trash"></i>
+                                </button>
+                              </form>
+                            </td>
+                          </tr>
+                        <% }); %>
+                      <% } %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- ABA 3: Equipe / Colaboradores -->
+            <div id="tab-team" class="tab-pane" style="display: none;">
+              <% if (user.role !== 'admin') { %>
+                <div class="card-panel">
+                  <div style="text-align: center; padding: 40px 20px;">
+                    <i class="fa-solid fa-lock" style="font-size: 3rem; color: var(--error); margin-bottom: 20px;"></i>
+                    <h3>Acesso Restrito</h3>
+                    <p style="color: var(--text-secondary); max-width: 400px; margin: 10px auto;">Apenas usuários Administradores podem cadastrar e gerenciar colaboradores da equipe.</p>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="card-panel" style="margin-bottom: 24px;">
+                  <div class="card-header-panel">
+                    <h2 class="card-title-panel"><i class="fa-solid fa-user-plus"></i> Convidar Colaborador</h2>
+                  </div>
+                  
+                  <form action="/settings/employees" method="POST">
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="emp_name">Nome do Colaborador</label>
+                        <input type="text" name="name" id="emp_name" class="form-input" style="padding-left: 15px;" placeholder="Ex: João Souza" required>
+                      </div>
+                      <div class="form-group">
+                        <label for="emp_email">E-mail do Colaborador (Login)</label>
+                        <input type="email" name="email" id="emp_email" class="form-input" style="padding-left: 15px;" placeholder="joao@empresa.com" required>
+                      </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 20px;">
+                      <label for="emp_password">Senha Inicial</label>
+                      <input type="password" name="password" id="emp_password" class="form-input" style="padding-left: 15px;" placeholder="Mínimo 6 caracteres" minlength="6" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                      Criar Acesso de Colaborador <i class="fa-solid fa-user-check"></i>
+                    </button>
+                  </form>
+                </div>
+
+                <div class="card-panel">
+                  <div class="card-header-panel">
+                    <h2 class="card-title-panel"><i class="fa-solid fa-users"></i> Usuários da Conta</h2>
+                  </div>
+
+                  <div class="table-responsive">
+                    <table class="table-app">
+                      <thead>
+                        <tr>
+                          <th>Nome</th>
+                          <th>E-mail</th>
+                          <th>Tipo de Acesso</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <% employees.forEach(member => { %>
+                          <tr>
+                            <td style="font-weight: 600;"><%= member.name %></td>
+                            <td><%= member.email %></td>
+                            <td>
+                              <span class="badge <%= member.role === 'admin' ? 'badge-success' : 'badge-indigo' %>">
+                                <%= member.role === 'admin' ? 'Administrador' : 'Colaborador (Funcionário)' %>
+                              </span>
+                            </td>
+                          </tr>
+                        <% }); %>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              <% } %>
+            </div>
+
+            <!-- ABA 4: Planos e Limites (SaaS) -->
+            <div id="tab-plan" class="tab-pane" style="display: none;">
+              <div class="card-panel">
+                <div class="card-header-panel">
+                  <h2 class="card-title-panel"><i class="fa-solid fa-credit-card"></i> Sua Assinatura</h2>
+                </div>
+
+                <div style="background: var(--bg-primary); padding: 25px; border-radius: var(--border-radius); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
+                  <div>
+                    <h3 style="font-size: 1.3rem; font-weight: 800;">
+                      Plano <%= settings.plan === 'pro' ? 'PRO Mensal' : 'Gratuito Limitado' %>
+                    </h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;">
+                      <%= settings.plan === 'pro' ? 'Uso comercial ilimitado. Cobrança de R$ 49/mês ativa.' : 'Iniciante. Limite de 20 produtos.' %>
+                    </p>
+                  </div>
+                  <div>
+                    <% if (settings.plan === 'pro') { %>
+                      <span class="badge badge-success" style="font-size: 0.9rem; padding: 6px 14px;">ATIVO</span>
+                    <% } else { %>
+                      <a href="/register?plan=pro" class="btn btn-primary">Fazer Upgrade para o Pro</a>
+                    <% } %>
+                  </div>
+                </div>
+
+                <h4 style="margin-bottom: 15px;">Limites de Recursos</h4>
+                
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                      <span>Cadastro de Produtos</span>
+                      <span><%= productsCount %> / <%= settings.plan === 'pro' ? 'Sem limite' : '20' %></span>
+                    </div>
+                    <% const pct = settings.plan === 'pro' ? Math.min(100, (productsCount/100)*100) : Math.min(100, (productsCount/20)*100); %>
+                    <div style="width: 100%; height: 8px; background: var(--bg-primary); border-radius: 4px; overflow: hidden;">
+                      <div style="width: <%= pct %>%; height: 100%; background: <%= pct >= 90 ? 'var(--error)' : 'var(--primary)' %>; border-radius: 4px; transition: var(--transition);"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                      <span>Usuários Adicionais (Colaboradores)</span>
+                      <span><%= employees.filter(e => e.role === 'employee').length %> / <%= settings.plan === 'pro' ? 'Sem limite' : 'Bloqueado no Grátis' %></span>
+                    </div>
+                    <% const pct2 = settings.plan === 'pro' ? 10 : 0; %>
+                    <div style="width: 100%; height: 8px; background: var(--bg-primary); border-radius: 4px; overflow: hidden;">
+                      <div style="width: <%= pct2 %>%; height: 100%; background: var(--primary); border-radius: 4px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Switch Tabs Script -->
+  <script>
+    function switchTab(tabId) {
+      // Esconde todos os painéis
+      const panels = document.querySelectorAll('.tab-pane');
+      panels.forEach(panel => {
+        panel.style.display = 'none';
+        panel.classList.remove('active');
+      });
+
+      // Remove active de todos os botões
+      const buttons = document.querySelectorAll('.settings-nav-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      // Mostra o painel selecionado
+      const targetPanel = document.getElementById('tab-' + tabId);
+      if (targetPanel) {
+        targetPanel.style.display = 'block';
+        targetPanel.classList.add('active');
+      }
+
+      // Adiciona active no botão clicado
+      const clickedBtn = Array.from(buttons).find(btn => btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(`'${tabId}'`));
+      if (clickedBtn) {
+        clickedBtn.classList.add('active');
+      }
+    }
+  </script>
+
+<%- include('partials/footer') %>

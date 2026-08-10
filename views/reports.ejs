@@ -1,0 +1,194 @@
+<%- include('partials/header') %>
+
+<body>
+  <div class="dashboard-container">
+    <%- include('partials/sidebar') %>
+
+    <main class="main-content">
+      <%- include('partials/topbar') %>
+
+      <div class="content-body">
+        
+        <!-- Grid de Resumo Financeiro do Estoque -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Total de Itens em Estoque</span>
+              <span class="metric-value"><%= financialStats.totalItems %> <span style="font-size: 0.9rem; font-weight: normal; color: var(--text-secondary);">unid.</span></span>
+            </div>
+            <div class="metric-icon indigo">
+              <i class="fa-solid fa-cubes"></i>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Custo Total Investido</span>
+              <span class="metric-value"><%= currency %> <%= financialStats.totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
+            </div>
+            <div class="metric-icon emerald">
+              <i class="fa-solid fa-wallet"></i>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Valor Estimado de Venda</span>
+              <span class="metric-value"><%= currency %> <%= financialStats.totalSales.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
+            </div>
+            <div class="metric-icon emerald">
+              <i class="fa-solid fa-cash-register"></i>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Lucro Potencial Bruto</span>
+              <span class="metric-value" style="color: var(--success);">
+                <%= currency %> <%= (financialStats.totalSales - financialStats.totalCost).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+              </span>
+            </div>
+            <div class="metric-icon emerald">
+              <i class="fa-solid fa-percent"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Relatório Principal de Estoque -->
+        <div class="card-panel">
+          <div class="card-header-panel">
+            <h2 class="card-title-panel"><i class="fa-solid fa-file-csv"></i> Posição Atual do Inventário</h2>
+            <button id="btnExportCSV" class="btn btn-primary btn-sm">
+              <i class="fa-solid fa-download"></i> Exportar Planilha (CSV)
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table-app">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Quantidade</th>
+                  <th>Preço Custo</th>
+                  <th>Preço Venda</th>
+                  <th>Valor Custo Total</th>
+                  <th>Valor Venda Total</th>
+                  <th>Lucro Estimado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (products.length === 0) { %>
+                  <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                      <i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                      Nenhum produto cadastrado para gerar relatórios.
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% products.forEach(product => { %>
+                    <% 
+                      const prodCostTotal = product.stock_qty * product.cost_price;
+                      const prodSalesTotal = product.stock_qty * product.sale_price;
+                      const prodProfitTotal = prodSalesTotal - prodCostTotal;
+                    %>
+                    <tr>
+                      <td style="font-weight: 600;"><%= product.name %></td>
+                      <td>
+                        <span class="badge badge-indigo">
+                          <%= product.category_name || 'Sem Categoria' %>
+                        </span>
+                      </td>
+                      <td style="font-weight: 700; color: <%= product.stock_qty <= product.min_stock ? 'var(--error)' : 'inherit' %>">
+                        <%= product.stock_qty %> <%= product.stock_qty <= product.min_stock ? '(Crítico)' : '' %>
+                      </td>
+                      <td><%= currency %> <%= product.cost_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) %></td>
+                      <td><%= currency %> <%= product.sale_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) %></td>
+                      <td style="font-weight: 600;"><%= currency %> <%= prodCostTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) %></td>
+                      <td style="font-weight: 600;"><%= currency %> <%= prodSalesTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) %></td>
+                      <td style="color: var(--success); font-weight: bold;"><%= currency %> <%= prodProfitTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) %></td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Produtos mais movimentados -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel"><i class="fa-solid fa-fire"></i> Mais Movimentados (Top 5)</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table-app">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Movimentações</th>
+                    <th>Giro Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (topMoved.length === 0) { %>
+                    <tr>
+                      <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 15px;">Sem movimentações registradas.</td>
+                    </tr>
+                  <% } else { %>
+                    <% topMoved.forEach(item => { %>
+                      <tr>
+                        <td style="font-weight: 600;"><%= item.product_name %></td>
+                        <td><%= item.total_movements %> registros</td>
+                        <td style="font-weight: 700; color: var(--primary);"><%= item.total_qty %> unidades</td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Produtos com baixo giro / sem movimentações recentes -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel"><i class="fa-solid fa-snowflake"></i> Alerta de Baixo Giro / Parados</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table-app">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Qtd Atual</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (lowTurnover.length === 0) { %>
+                    <tr>
+                      <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 15px;">Todos os produtos movimentando bem!</td>
+                    </tr>
+                  <% } else { %>
+                    <% lowTurnover.forEach(item => { %>
+                      <tr>
+                        <td style="font-weight: 600;"><%= item.name %></td>
+                        <td><%= item.stock_qty %> unid.</td>
+                        <td>
+                          <span class="badge badge-warning">
+                            Giro Inativo
+                          </span>
+                        </td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,135 @@
+<%- include('partials/header') %>
+
+<body>
+  <div class="dashboard-container">
+    <%- include('partials/sidebar') %>
+
+    <main class="main-content">
+      <%- include('partials/topbar') %>
+
+      <div class="content-body">
+        
+        <% if (success) { %>
+          <div class="alert alert-success">
+            <i class="fa-solid fa-circle-check"></i> <%= success %>
+          </div>
+        <% } %>
+        <% if (error) { %>
+          <div class="alert alert-danger">
+            <i class="fa-solid fa-circle-exclamation"></i> <%= error %>
+          </div>
+        <% } %>
+
+        <div class="dashboard-grid" style="grid-template-columns: 1fr 2fr;">
+          
+          <!-- Painel Esquerdo: Registrar Movimentação -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel"><i class="fa-solid fa-file-circle-plus"></i> Lançar Movimentação</h2>
+            </div>
+            
+            <form action="/movements" method="POST">
+              <input type="hidden" name="redirect" value="/movements">
+              
+              <div class="form-group">
+                <label for="product_id">Selecionar Produto</label>
+                <select name="product_id" id="product_id" class="form-input" style="padding-left: 15px;" required>
+                  <option value="">Escolha um produto...</option>
+                  <% products.forEach(product => { %>
+                    <option value="<%= product.id %>">
+                      <%= product.name %> (Estoque atual: <%= product.stock_qty %>)
+                    </option>
+                  <% }); %>
+                </select>
+                <% if (products.length === 0) { %>
+                  <span style="font-size: 0.75rem; color: var(--error);">Nenhum produto cadastrado. Cadastre primeiro na aba "Gerenciar Produtos".</span>
+                <% } %>
+              </div>
+
+              <div class="form-group">
+                <label>Tipo de Operação</label>
+                <div style="display: flex; gap: 20px; margin-top: 5px;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--success); font-weight: 600;">
+                    <input type="radio" name="type" value="entry" checked style="accent-color: var(--success);"> Entrada (Compra / Reposição)
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--error); font-weight: 600;">
+                    <input type="radio" name="type" value="exit" style="accent-color: var(--error);"> Saída (Venda / Descarte / Perda)
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="quantity">Quantidade</label>
+                  <input type="number" name="quantity" id="quantity" class="form-input" style="padding-left: 15px;" placeholder="Ex: 10" min="1" required>
+                </div>
+                <div class="form-group">
+                  <label for="date">Data da Operação</label>
+                  <% const today = new Date().toISOString().slice(0, 10); %>
+                  <input type="date" name="date" id="date" value="<%= today %>" class="form-input" style="padding-left: 15px;" required>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 25px;">
+                <label for="observation">Observação / Justificativa</label>
+                <textarea name="observation" id="observation" class="form-input" style="padding-left: 15px; height: 80px; resize: none;" placeholder="Ex: Compra com NF 1234 / Descarte por vencimento"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" <%= products.length === 0 ? 'disabled' : '' %>>
+                Registrar Movimentação <i class="fa-solid fa-right-left"></i>
+              </button>
+            </form>
+          </div>
+
+          <!-- Painel Direito: Histórico Completo -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel"><i class="fa-solid fa-clock-rotate-left"></i> Histórico Geral de Movimentações</h2>
+            </div>
+            
+            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+              <table class="table-app">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Produto</th>
+                    <th>Tipo</th>
+                    <th>Qtd</th>
+                    <th>Observação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (movements.length === 0) { %>
+                    <tr>
+                      <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                        <i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                        Nenhuma movimentação realizada ainda. Use o formulário ao lado para começar.
+                      </td>
+                    </tr>
+                  <% } else { %>
+                    <% movements.forEach(movement => { %>
+                      <tr>
+                        <td style="font-size: 0.85rem;"><%= movement.date %></td>
+                        <td style="font-weight: 600;"><%= movement.product_name %></td>
+                        <td>
+                          <span class="badge <%= movement.type === 'entry' ? 'badge-success' : 'badge-danger' %>">
+                            <%= movement.type === 'entry' ? 'Entrada' : 'Saída' %>
+                          </span>
+                        </td>
+                        <td style="font-weight: 700;"><%= movement.quantity %> unid.</td>
+                        <td style="color: var(--text-secondary); font-size: 0.85rem; font-style: italic;"><%= movement.observation || '-' %></td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+<%- include('partials/footer') %>

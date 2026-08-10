@@ -1,0 +1,20 @@
+{
+  "name": "estoquefacil-microsaas",
+  "version": "1.0.0",
+  "description": "MicroSaaS de Gerenciamento de Estoque de Produtos",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.8.0",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

@@ -1,0 +1,168 @@
+<%- include('partials/header') %>
+
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <%- include('partials/sidebar') %>
+
+    <!-- Main Content Panel -->
+    <main class="main-content">
+      <!-- Topbar -->
+      <%- include('partials/topbar') %>
+
+      <!-- Content Body -->
+      <div class="content-body">
+        
+        <!-- Metrics Cards Grid -->
+        <div class="metrics-grid">
+          <!-- Card 1: Total Products -->
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Produtos Cadastrados</span>
+              <span class="metric-value"><%= stats.totalProducts %></span>
+            </div>
+            <div class="metric-icon indigo">
+              <i class="fa-solid fa-box"></i>
+            </div>
+          </div>
+
+          <!-- Card 2: Low Stock Alerts -->
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Estoque Crítico</span>
+              <span class="metric-value" style="color: <%= stats.lowStockCount > 0 ? 'var(--warning)' : 'inherit' %>">
+                <%= stats.lowStockCount %>
+              </span>
+            </div>
+            <div class="metric-icon <%= stats.lowStockCount > 0 ? 'amber' : 'indigo' %>">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+          </div>
+
+          <!-- Card 3: Total Stock Valuation -->
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Valor de Custo em Estoque</span>
+              <span class="metric-value"><%= currency %> <%= stats.totalStockValue.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
+            </div>
+            <div class="metric-icon emerald">
+              <i class="fa-solid fa-money-bill-trend-up"></i>
+            </div>
+          </div>
+
+          <!-- Card 4: Daily Movements -->
+          <div class="metric-card">
+            <div class="metric-info">
+              <span class="metric-label">Movimentos (Hoje)</span>
+              <span class="metric-value"><%= stats.movementsCountToday %></span>
+            </div>
+            <div class="metric-icon emerald">
+              <i class="fa-solid fa-right-left"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Layout Split -->
+        <div class="dashboard-grid">
+          
+          <!-- Column Left: Chart of entries vs exits -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel"><i class="fa-solid fa-chart-column"></i> Fluxo de Movimentações (Últimos 7 dias)</h2>
+            </div>
+            <div class="chart-container">
+              <canvas id="dashboardChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Column Right: Low Stock alerts checklist -->
+          <div class="card-panel">
+            <div class="card-header-panel">
+              <h2 class="card-title-panel" style="color: var(--warning);"><i class="fa-solid fa-bell"></i> Alertas de Reposição</h2>
+              <a href="/reports" class="btn btn-outline btn-sm" style="font-size: 0.8rem; padding: 4px 10px;">Ver Todos</a>
+            </div>
+            <div class="low-stock-list">
+              <% if (lowStockProducts.length === 0) { %>
+                <div style="text-align: center; padding: 25px 10px; color: var(--success);">
+                  <i class="fa-solid fa-circle-check" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                  <span style="font-size: 0.9rem; font-weight: 500;">Estoque 100% abastecido!</span>
+                </div>
+              <% } else { %>
+                <% lowStockProducts.slice(0, 5).forEach(product => { %>
+                  <div class="low-stock-item">
+                    <div class="low-stock-info">
+                      <h4><%= product.name %></h4>
+                      <span>Qtd. Mínima: <%= product.min_stock %> unid.</span>
+                    </div>
+                    <div class="low-stock-qty">
+                      <%= product.stock_qty %> unid.
+                    </div>
+                  </div>
+                <% }); %>
+                <% if (lowStockProducts.length > 5) { %>
+                  <p style="font-size: 0.8rem; text-align: center; color: var(--text-muted); margin-top: 10px;">E mais <%= lowStockProducts.length - 5 %> produtos com estoque baixo...</p>
+                <% } %>
+              <% } %>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Row: Recent Movements Table -->
+        <div class="card-panel">
+          <div class="card-header-panel">
+            <h2 class="card-title-panel"><i class="fa-solid fa-clock-rotate-left"></i> Histórico Recente de Entradas e Saídas</h2>
+            <div style="display: flex; gap: 10px;">
+              <a href="/movements" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Novo Registro</a>
+            </div>
+          </div>
+          
+          <div class="table-responsive">
+            <table class="table-app">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Tipo</th>
+                  <th>Quantidade</th>
+                  <th>Data</th>
+                  <th>Observação</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (recentMovements.length === 0) { %>
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                      <i class="fa-solid fa-folder-open" style="font-size: 1.5rem; margin-bottom: 10px; display: block;"></i>
+                      Nenhuma movimentação de estoque registrada.
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% recentMovements.forEach(movement => { %>
+                    <tr>
+                      <td style="font-weight: 600;"><%= movement.product_name %></td>
+                      <td>
+                        <span class="badge <%= movement.type === 'entry' ? 'badge-success' : 'badge-danger' %>">
+                          <%= movement.type === 'entry' ? 'Entrada' : 'Saída' %>
+                        </span>
+                      </td>
+                      <td style="font-weight: 700;"><%= movement.quantity %> unid.</td>
+                      <td><%= movement.date %></td>
+                      <td style="color: var(--text-secondary); font-style: italic;"><%= movement.observation || '-' %></td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Injeção dos dados do gráfico no escopo do navegador -->
+  <script>
+    window.dashboardData = <%- JSON.stringify(chartData) %>;
+  </script>
+
+<%- include('partials/footer') %>

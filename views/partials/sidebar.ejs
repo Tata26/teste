@@ -1,0 +1,40 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="/dashboard" class="logo">
+      <i class="fa-solid fa-boxes-stacked"></i> EstoqueFácil
+    </a>
+  </div>
+  
+  <nav class="sidebar-menu">
+    <a href="/dashboard" class="sidebar-link <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <i class="fa-solid fa-chart-pie"></i> Painel Geral
+    </a>
+    <a href="/products" class="sidebar-link <%= activePage === 'products' ? 'active' : '' %>">
+      <i class="fa-solid fa-box"></i> Gerenciar Produtos
+    </a>
+    <a href="/movements" class="sidebar-link <%= activePage === 'movements' ? 'active' : '' %>">
+      <i class="fa-solid fa-right-left"></i> Entradas & Saídas
+    </a>
+    <a href="/reports" class="sidebar-link <%= activePage === 'reports' ? 'active' : '' %>">
+      <i class="fa-solid fa-file-invoice-dollar"></i> Relatórios
+    </a>
+    <a href="/settings" class="sidebar-link <%= activePage === 'settings' ? 'active' : '' %>">
+      <i class="fa-solid fa-gears"></i> Configurações
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-info-sidebar">
+      <div class="user-avatar">
+        <%= user.name.charAt(0).toUpperCase() %>
+      </div>
+      <div class="user-details">
+        <div class="name"><%= user.name %></div>
+        <div class="role"><%= user.role === 'admin' ? 'Administrador' : 'Colaborador' %></div>
+      </div>
+      <a href="/logout" title="Sair do Sistema" class="btn-icon delete">
+        <i class="fa-solid fa-power-off"></i>
+      </a>
+    </div>
+  </div>
+</aside>
